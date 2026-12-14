@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Eunice Afua Mansa Buatsi – Celebration of Life Flipbook</title>
+<meta name="claude:search" content="A page-turning digital memorial book for Eunice Afua Mansa Buatsi (1948–2026): the funeral brochure with order of service, life story and family tributes. Readers tap or swipe to turn pages while soft hymn-style music plays. Dark, warm and quiet in look, like a printed memorial booklet. Also called a flipbook or e-brochure.">
+<style>
+:root{--bg1:#2a211c;--bg2:#0d0a08;--gold:#d3b57a;--ink:#f1e8d8;--pw:400px;--ph:497px}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;overflow:hidden}
+body{background:radial-gradient(ellipse at 50% 35%,var(--bg1),var(--bg2) 75%);color:var(--ink);font-family:Georgia,"Times New Roman",serif;-webkit-user-select:none;user-select:none;touch-action:pan-y}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div id="intro" style="position:fixed;inset:0;z-index:1000;display:flex;align-items:center;justify-content:center;text-align:center;padding:24px;background:radial-gradient(ellipse at 50% 35%,#2a211c,#0d0a08 75%)">
+<style>
+#intro .card{max-width:560px}
+#intro .cross{font-size:44px;color:var(--gold);line-height:1;margin-bottom:18px}
+#intro h1{font-weight:normal;font-size:clamp(26px,5.5vw,40px);letter-spacing:.04em;line-height:1.25;color:var(--ink)}
+#intro .sub{margin-top:10px;font-size:clamp(15px,3.6vw,19px);color:var(--gold);letter-spacing:.12em}
+#intro .small{margin-top:22px;font-size:15px;opacity:.78;line-height:1.5}
+#intro .btns{margin-top:30px;display:flex;gap:12px;justify-content:center;flex-wrap:wrap}
+#intro button{font:inherit;font-size:16px;padding:13px 24px;border-radius:999px;border:1px solid var(--gold);cursor:pointer;letter-spacing:.04em}
+#intro .main{background:var(--gold);color:#1c1410}
+#intro .alt{background:transparent;color:var(--gold)}
+#intro button:focus-visible{outline:3px solid #fff;outline-offset:3px}
+</style>
+<div class="card">
+<div class="cross" aria-hidden="true">&#10013;</div>
+<h1>Eunice Afua Mansa Buatsi</h1>
+<div class="sub">31 DECEMBER 1948 &ndash; 26 AUGUST 2026</div>
+<p class="small">Celebration of Life &middot; Order of Service, Life Story and Tributes<br>Turn the pages with a tap, a swipe or the arrow keys.</p>
+<div class="btns"><button class="main" id="openMusic">Open with music</button><button class="alt" id="openQuiet">Open without music</button></div>
+</div>
+</div>
+
+<main id="app" aria-label="Memorial flipbook">
+<style>
+#app{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
+#stageWrap{position:relative;width:calc(var(--pw)*2);height:var(--ph);perspective:2600px}
+#book{position:absolute;inset:0;transform-style:preserve-3d;transition:transform .9s ease}
+.leaf{position:absolute;left:50%;top:0;width:var(--pw);height:var(--ph);transform-origin:left center;transform-style:preserve-3d;transition:transform .9s cubic-bezier(.5,.05,.25,1)}
+.leaf.flipped{transform:rotateY(-180deg)}
+.face{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden;background:#e9e4cc;overflow:hidden;box-shadow:0 2px 14px rgba(0,0,0,.45)}
+.face img{width:100%;height:100%;display:block;object-fit:cover;pointer-events:none;-webkit-user-drag:none}
+.face.back{transform:rotateY(180deg)}
+.face::after{content:"";position:absolute;inset:0;pointer-events:none}
+.face.front::after{background:linear-gradient(90deg,rgba(0,0,0,.28),rgba(0,0,0,0) 7%)}
+.face.back::after{background:linear-gradient(270deg,rgba(0,0,0,.28),rgba(0,0,0,0) 7%)}
+#single{display:none;position:relative;width:var(--pw);height:var(--ph);overflow:hidden;box-shadow:0 2px 18px rgba(0,0,0,.55);background:#e9e4cc}
+#single img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transition:opacity .35s,transform .35s;pointer-events:none;-webkit-user-drag:none}
+.hit{position:absolute;top:0;bottom:0;width:22%;z-index:500;cursor:pointer;background:transparent;border:0}
+#hitL{left:0}#hitR{right:0}
+#bar{display:flex;align-items:center;gap:10px;margin-top:14px;font-size:15px;color:var(--ink)}
+#bar button{font:inherit;color:var(--gold);background:rgba(255,255,255,.06);border:1px solid rgba(211,181,122,.55);border-radius:999px;min-width:44px;height:44px;padding:0 14px;cursor:pointer}
+#bar button:disabled{opacity:.35;cursor:default}
+#bar button:focus-visible{outline:3px solid #fff;outline-offset:2px}
+#count{min-width:150px;text-align:center;letter-spacing:.04em}
+</style>
+<div id="stageWrap">
+<div id="book"></div>
+<button class="hit" id="hitL" aria-label="Previous page"></button>
+<button class="hit" id="hitR" aria-label="Next page"></button>
+</div>
+<div id="single"><img id="sImg" alt=""></div>
+<div id="bar">
+<button id="prev" aria-label="Previous page">&#8249;</button>
+<span id="count" aria-live="polite"></span>
+<button id="next" aria-label="Next page">&#8250;</button>
+<button id="music" aria-label="Music on or off" title="Music">&#9835; On</button>
+<button id="fs" aria-label="Full screen" title="Full screen">&#9974;</button>
+</div>
+</main>
+<audio id="aud" src="music.mp3" loop preload="none"></audio>
+
+<script>
+(function(){
+var N=51, LEAVES=Math.ceil(N/2), MAXF=Math.floor(N/2), EVEN=(N%2===0), ASPECT=990/1230;
+var book=document.getElementById('book'), wrap=document.getElementById('stageWrap');
+var single=document.getElementById('single'), sImg=document.getElementById('sImg');
+var count=document.getElementById('count'), aud=document.getElementById('aud');
+var prevB=document.getElementById('prev'), nextB=document.getElementById('next'), musicB=document.getElementById('music');
+var hitL=document.getElementById('hitL'), hitR=document.getElementById('hitR');
+function src(n){return 'pages/p-'+(n<10?'0':'')+n+'.jpg';}
+var leaves=[], f=0, mode='spread', cur=1, busy=false;
+for(var i=0;i<LEAVES;i++){
+  var d=document.createElement('div'); d.className='leaf';
+  var fr=document.createElement('div'); fr.className='face front'; fr.innerHTML='<img alt="Page '+(2*i+1)+'" data-src="'+src(2*i+1)+'">';
+  var bk=document.createElement('div'); bk.className='face back'; if(2*i+2<=N){bk.innerHTML='<img alt="Page '+(2*i+2)+'" data-src="'+src(2*i+2)+'">';}
+  d.appendChild(fr); d.appendChild(bk); book.appendChild(d); leaves.push(d);
+}
+function loadLeaf(i){ if(i<0||i>=LEAVES)return; var im=leaves[i].querySelectorAll('img'); for(var k=0;k<im.length;k++){ if(!im[k].src && im[k].dataset.src) im[k].src=im[k].dataset.src; } }
+function layout(){
+  var W=window.innerWidth,H=window.innerHeight,availH=H-86,availW=W-16;
+  mode=(W/H<1.05)?'single':'spread';
+  var ph,pw;
+  if(mode==='spread'){ ph=Math.min(availH,(availW/2)/ASPECT); }
+  else { ph=Math.min(availH,availW/ASPECT); }
+  pw=ph*ASPECT;
+  var r=document.documentElement.style; r.setProperty('--pw',pw+'px'); r.setProperty('--ph',ph+'px');
+  wrap.style.display=(mode==='spread')?'block':'none';
+  single.style.display=(mode==='single')?'block':'none';
+  render(true);
+}
+function zs(){
+  for(var i=0;i<LEAVES;i++){ leaves[i].style.zIndex=(i<f)?i:(LEAVES-i); }
+}
+function shift(){
+  var pw=parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--pw'))||400;
+  book.style.transform='translateX('+(f===0?-pw/2:((f===MAXF&&EVEN)?pw/2:0))+'px)';
+}
+function label(){
+  if(mode==='single'){count.textContent='Page '+cur+' of '+N;}
+  else if(f===0){count.textContent='Cover';}
+  else if(f===MAXF&&EVEN){count.textContent='Page '+N+' of '+N;}
+  else {count.textContent='Pages '+(2*f)+'–'+(2*f+1)+' of '+N;}
+  var atStart=(mode==='single')?cur<=1:f<=0, atEnd=(mode==='single')?cur>=N:f>=MAXF;
+  prevB.disabled=atStart; nextB.disabled=atEnd;
+  hitL.style.display=(mode==='spread'&&!atStart)?'block':'none';
+  hitR.style.display=(mode==='spread'&&!atEnd)?'block':'none';
+  if(mode==='single'){hitL.style.display='none';hitR.style.display='none';}
+  try{history.replaceState(null,'', '#page-'+(mode==='single'?cur:Math.max(1,Math.min(N,2*f+1))));}catch(e){}
+}
+function render(instant){
+  if(mode==='single'){
+    sImg.src=src(cur); var pre=new Image(); pre.src=src(Math.min(N,cur+1)); var pre2=new Image(); pre2.src=src(Math.max(1,cur-1));
+  } else {
+    for(var i=f-3;i<=f+3;i++) loadLeaf(i);
+    for(var j=0;j<LEAVES;j++){
+      if(instant){leaves[j].style.transition='none';}
+      leaves[j].classList.toggle('flipped', j<f);
+    }
+    zs(); shift();
+    if(instant){ void book.offsetWidth; for(var k=0;k<LEAVES;k++) leaves[k].style.transition=''; }
+  }
+  label();
+}
+function goLeaf(t){
+  t=Math.max(0,Math.min(MAXF,t)); if(t===f||busy)return;
+  var dir=t>f?1:-1, steps=Math.abs(t-f);
+  if(steps>1){ f=t; render(true); return; }
+  busy=true;
+  var idx=(dir>0)?f:f-1;
+  leaves[idx].style.zIndex=200; f=t;
+  for(var i=f-3;i<=f+3;i++) loadLeaf(i);
+  leaves[idx].classList.toggle('flipped',dir>0);
+  shift(); label();
+  setTimeout(function(){ zs(); busy=false; },900);
+}
+function next(){ if(mode==='single'){ if(cur<N){cur++;render();} } else goLeaf(f+1); }
+function prev(){ if(mode==='single'){ if(cur>1){cur--;render();} } else goLeaf(f-1); }
+function goPage(p){ p=Math.max(1,Math.min(N,p)); if(mode==='single'){cur=p;render();} else { f=Math.min(MAXF,Math.floor(p/2)); render(true);} }
+nextB.onclick=next; prevB.onclick=prev; hitR.onclick=next; hitL.onclick=prev;
+document.addEventListener('keydown',function(e){
+  if(e.key==='ArrowRight'||e.key==='PageDown')next();
+  else if(e.key==='ArrowLeft'||e.key==='PageUp')prev();
+  else if(e.key==='Home')goPage(1); else if(e.key==='End')goPage(N);
+});
+var sx=null,sy=null;
+document.addEventListener('touchstart',function(e){ if(e.touches.length===1){sx=e.touches[0].clientX;sy=e.touches[0].clientY;} },{passive:true});
+document.addEventListener('touchend',function(e){
+  if(sx===null)return; var t=e.changedTouches[0],dx=t.clientX-sx,dy=t.clientY-sy; sx=null;
+  if(Math.abs(dx)>45&&Math.abs(dx)>Math.abs(dy)*1.3){ if(dx<0)next(); else prev(); }
+  else if(mode==='single'&&Math.abs(dx)<10&&Math.abs(dy)<10){ var x=t.clientX,W=window.innerWidth; if(x>W*0.5)next(); else prev(); }
+},{passive:true});
+sImg.parentNode.addEventListener('click',function(e){ var r=single.getBoundingClientRect(); if(e.clientX>r.left+r.width/2)next(); else prev(); });
+// music
+var playing=false, fadeT=null;
+function setMusicLabel(){ musicB.innerHTML=playing?'&#9835; On':'&#9835; Off'; }
+function fadeIn(){ aud.volume=0; var v=0; clearInterval(fadeT); fadeT=setInterval(function(){ v+=0.04; if(v>=0.55){v=0.55;clearInterval(fadeT);} aud.volume=v; },120); }
+function startMusic(){
+  try{ var p=aud.play(); fadeIn(); playing=true; setMusicLabel(); if(p&&p.catch)p.catch(function(){playing=false;setMusicLabel();}); }catch(e){playing=false;setMusicLabel();}
+}
+function stopMusic(){ try{aud.pause();}catch(e){} playing=false; setMusicLabel(); }
+musicB.onclick=function(){ if(playing)stopMusic(); else startMusic(); };
+document.getElementById('openMusic').onclick=function(){ aud.preload='auto'; startMusic(); document.getElementById('intro').style.display='none'; };
+document.getElementById('openQuiet').onclick=function(){ playing=false; setMusicLabel(); document.getElementById('intro').style.display='none'; };
+document.getElementById('fs').onclick=function(){ try{ var el=document.documentElement; if(document.fullscreenElement){document.exitFullscreen();} else if(el.requestFullscreen){ el.requestFullscreen().catch(function(){}); } }catch(e){} };
+window.addEventListener('resize',layout);
+var m=/^#page-(\d+)$/.exec(location.hash);
+layout();
+if(m){ goPage(parseInt(m[1],10)); }
+setMusicLabel(); musicB.innerHTML='&#9835; Off';
+})();
+</script>
+</body>
+</html>
