@@ -31,14 +31,17 @@ body{background:radial-gradient(ellipse at 50% 35%,var(--bg1),var(--bg2) 75%);co
 <div class="cross" aria-hidden="true">&#10013;</div>
 <h1>Eunice Afua Mansa Buatsi</h1>
 <div class="sub">31 DECEMBER 1948 &ndash; 26 AUGUST 2026</div>
-<p class="small">Celebration of Life &middot; Order of Service, Life Story and Tributes<br>Turn the pages with a tap, a swipe or the arrow keys.</p>
+<p class="small">Celebration of Life &middot; Order of Service, Life Story and Tributes<br>Turn the pages with a tap, a swipe or the arrow keys.<br>Zoom with the + and &minus; buttons, a pinch, or a double tap.</p>
 <div class="btns"><button class="main" id="openMusic">Open with music</button><button class="alt" id="openQuiet">Open without music</button></div>
 </div>
 </div>
 
 <main id="app" aria-label="Memorial flipbook">
 <style>
-#app{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
+#app{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center}
+#zoomView{flex:1;min-height:0;width:100%;position:relative;overflow:hidden;display:flex;align-items:center;justify-content:center;touch-action:none;cursor:default}
+#zoomView.zoomed{cursor:grab}#zoomView.dragging{cursor:grabbing}
+#zoomer{display:flex;align-items:center;justify-content:center;transform-origin:50% 50%;will-change:transform}
 #stageWrap{position:relative;width:calc(var(--pw)*2);height:var(--ph);perspective:2600px}
 #book{position:absolute;inset:0;transform-style:preserve-3d;transition:transform .9s ease}
 .leaf{position:absolute;left:50%;top:0;width:var(--pw);height:var(--ph);transform-origin:left center;transform-style:preserve-3d;transition:transform .9s cubic-bezier(.5,.05,.25,1)}
@@ -53,24 +56,31 @@ body{background:radial-gradient(ellipse at 50% 35%,var(--bg1),var(--bg2) 75%);co
 #single img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transition:opacity .35s,transform .35s;pointer-events:none;-webkit-user-drag:none}
 .hit{position:absolute;top:0;bottom:0;width:22%;z-index:500;cursor:pointer;background:transparent;border:0}
 #hitL{left:0}#hitR{right:0}
-#bar{display:flex;align-items:center;gap:10px;margin-top:14px;font-size:15px;color:var(--ink)}
+#bar{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:8px 10px;padding:8px 8px 12px;font-size:15px;color:var(--ink);flex:none}
+#bar .grp{display:flex;align-items:center;gap:8px}
+#zlvl{min-width:70px}
 #bar button{font:inherit;color:var(--gold);background:rgba(255,255,255,.06);border:1px solid rgba(211,181,122,.55);border-radius:999px;min-width:44px;height:44px;padding:0 14px;cursor:pointer}
 #bar button:disabled{opacity:.35;cursor:default}
 #bar button:focus-visible{outline:3px solid #fff;outline-offset:2px}
-#count{min-width:150px;text-align:center;letter-spacing:.04em}
+#count{min-width:120px;text-align:center;letter-spacing:.04em}
 </style>
+<div id="zoomView"><div id="zoomer">
 <div id="stageWrap">
 <div id="book"></div>
 <button class="hit" id="hitL" aria-label="Previous page"></button>
 <button class="hit" id="hitR" aria-label="Next page"></button>
 </div>
 <div id="single"><img id="sImg" alt=""></div>
+</div></div>
 <div id="bar">
-<button id="prev" aria-label="Previous page">&#8249;</button>
+<div class="grp"><button id="prev" aria-label="Previous page">&#8249;</button>
 <span id="count" aria-live="polite"></span>
-<button id="next" aria-label="Next page">&#8250;</button>
-<button id="music" aria-label="Music on or off" title="Music">&#9835; On</button>
-<button id="fs" aria-label="Full screen" title="Full screen">&#9974;</button>
+<button id="next" aria-label="Next page">&#8250;</button></div>
+<div class="grp"><button id="zout" aria-label="Zoom out" title="Zoom out">&minus;</button>
+<button id="zlvl" aria-label="Reset zoom to fit the page" title="Reset zoom">100%</button>
+<button id="zin" aria-label="Zoom in" title="Zoom in">+</button></div>
+<div class="grp"><button id="music" aria-label="Music on or off" title="Music">&#9835; On</button>
+<button id="fs" aria-label="Full screen" title="Full screen">&#9974;</button></div>
 </div>
 </main>
 <audio id="aud" src="music.mp3" loop preload="none"></audio>
@@ -83,6 +93,7 @@ var single=document.getElementById('single'), sImg=document.getElementById('sImg
 var count=document.getElementById('count'), aud=document.getElementById('aud');
 var prevB=document.getElementById('prev'), nextB=document.getElementById('next'), musicB=document.getElementById('music');
 var hitL=document.getElementById('hitL'), hitR=document.getElementById('hitR');
+var zv=document.getElementById('zoomView'), zr=document.getElementById('zoomer');
 function src(n){return 'pages/p-'+(n<10?'0':'')+n+'.jpg';}
 var leaves=[], f=0, mode='spread', cur=1, busy=false;
 for(var i=0;i<LEAVES;i++){
@@ -93,7 +104,7 @@ for(var i=0;i<LEAVES;i++){
 }
 function loadLeaf(i){ if(i<0||i>=LEAVES)return; var im=leaves[i].querySelectorAll('img'); for(var k=0;k<im.length;k++){ if(!im[k].src && im[k].dataset.src) im[k].src=im[k].dataset.src; } }
 function layout(){
-  var W=window.innerWidth,H=window.innerHeight,availH=H-86,availW=W-16;
+  var W=zv.clientWidth||window.innerWidth,H=zv.clientHeight||window.innerHeight,availH=H-12,availW=W-16;
   mode=(W/H<1.05)?'single':'spread';
   var ph,pw;
   if(mode==='spread'){ ph=Math.min(availH,(availW/2)/ASPECT); }
@@ -102,7 +113,7 @@ function layout(){
   var r=document.documentElement.style; r.setProperty('--pw',pw+'px'); r.setProperty('--ph',ph+'px');
   wrap.style.display=(mode==='spread')?'block':'none';
   single.style.display=(mode==='single')?'block':'none';
-  render(true);
+  render(true); applyZoom();
 }
 function zs(){
   for(var i=0;i<LEAVES;i++){ leaves[i].style.zIndex=(i<f)?i:(LEAVES-i); }
@@ -118,8 +129,8 @@ function label(){
   else {count.textContent='Pages '+(2*f)+'–'+(2*f+1)+' of '+N;}
   var atStart=(mode==='single')?cur<=1:f<=0, atEnd=(mode==='single')?cur>=N:f>=MAXF;
   prevB.disabled=atStart; nextB.disabled=atEnd;
-  hitL.style.display=(mode==='spread'&&!atStart)?'block':'none';
-  hitR.style.display=(mode==='spread'&&!atEnd)?'block':'none';
+  hitL.style.display=(mode==='spread'&&!atStart&&Z<=1.01)?'block':'none';
+  hitR.style.display=(mode==='spread'&&!atEnd&&Z<=1.01)?'block':'none';
   if(mode==='single'){hitL.style.display='none';hitR.style.display='none';}
   try{history.replaceState(null,'', '#page-'+(mode==='single'?cur:Math.max(1,Math.min(N,2*f+1))));}catch(e){}
 }
@@ -154,18 +165,90 @@ function prev(){ if(mode==='single'){ if(cur>1){cur--;render();} } else goLeaf(f
 function goPage(p){ p=Math.max(1,Math.min(N,p)); if(mode==='single'){cur=p;render();} else { f=Math.min(MAXF,Math.floor(p/2)); render(true);} }
 nextB.onclick=next; prevB.onclick=prev; hitR.onclick=next; hitL.onclick=prev;
 document.addEventListener('keydown',function(e){
+  if(e.key==='+'||e.key==='='){zoomBy(1.25);e.preventDefault();return;}
+  if(e.key==='-'||e.key==='_'){zoomBy(0.8);e.preventDefault();return;}
+  if(e.key==='0'){zoomReset();return;}
+  if(Z>1.01&&(e.key==='ArrowRight'||e.key==='ArrowLeft'||e.key==='ArrowUp'||e.key==='ArrowDown')){
+    var st=60; if(e.key==='ArrowRight')TX-=st; if(e.key==='ArrowLeft')TX+=st; if(e.key==='ArrowUp')TY+=st; if(e.key==='ArrowDown')TY-=st; applyZoom(); e.preventDefault(); return; }
   if(e.key==='ArrowRight'||e.key==='PageDown')next();
   else if(e.key==='ArrowLeft'||e.key==='PageUp')prev();
   else if(e.key==='Home')goPage(1); else if(e.key==='End')goPage(N);
 });
 var sx=null,sy=null;
-document.addEventListener('touchstart',function(e){ if(e.touches.length===1){sx=e.touches[0].clientX;sy=e.touches[0].clientY;} },{passive:true});
+document.addEventListener('touchstart',function(e){ if(e.touches.length===1&&!gest){sx=e.touches[0].clientX;sy=e.touches[0].clientY;} else {sx=null;} },{passive:true});
 document.addEventListener('touchend',function(e){
-  if(sx===null)return; var t=e.changedTouches[0],dx=t.clientX-sx,dy=t.clientY-sy; sx=null;
+  if(sx===null||Z>1.01||gest)return; var t=e.changedTouches[0],dx=t.clientX-sx,dy=t.clientY-sy; sx=null;
   if(Math.abs(dx)>45&&Math.abs(dx)>Math.abs(dy)*1.3){ if(dx<0)next(); else prev(); }
   else if(mode==='single'&&Math.abs(dx)<10&&Math.abs(dy)<10){ var x=t.clientX,W=window.innerWidth; if(x>W*0.5)next(); else prev(); }
 },{passive:true});
-sImg.parentNode.addEventListener('click',function(e){ var r=single.getBoundingClientRect(); if(e.clientX>r.left+r.width/2)next(); else prev(); });
+sImg.parentNode.addEventListener('click',function(e){ if(Z>1.01||moved)return; var r=single.getBoundingClientRect(); if(e.clientX>r.left+r.width/2)next(); else prev(); });
+// zoom
+var Z=1, TX=0, TY=0, ZMAX=3.5, gest=false, moved=false;
+var zlvl=document.getElementById('zlvl');
+function clampT(){
+  var vw=zv.clientWidth, vh=zv.clientHeight, cw=zr.offsetWidth*Z, ch=zr.offsetHeight*Z;
+  var mx=Math.max(0,(cw-vw)/2), my=Math.max(0,(ch-vh)/2);
+  TX=Math.max(-mx,Math.min(mx,TX)); TY=Math.max(-my,Math.min(my,TY));
+}
+function applyZoom(){
+  if(Z<=1.001){Z=1;TX=0;TY=0;} clampT();
+  zr.style.transform='translate('+TX+'px,'+TY+'px) scale('+Z+')';
+  zv.classList.toggle('zoomed',Z>1.01);
+  zlvl.textContent=Math.round(Z*100)+'%';
+  document.getElementById('zout').disabled=(Z<=1.001);
+  document.getElementById('zin').disabled=(Z>=ZMAX-0.001);
+  if(typeof label==='function')label();
+}
+// zoom about a point (clientX/Y); keeps that point fixed under the finger/cursor
+function zoomAt(nz,cx,cy){
+  nz=Math.max(1,Math.min(ZMAX,nz));
+  var r=zv.getBoundingClientRect(), sx0=cx-(r.left+r.width/2), sy0=cy-(r.top+r.height/2);
+  var ux=(sx0-TX)/Z, uy=(sy0-TY)/Z;
+  Z=nz; TX=sx0-Z*ux; TY=sy0-Z*uy; applyZoom();
+}
+function zoomBy(k){ var r=zv.getBoundingClientRect(); zoomAt(Z*k,r.left+r.width/2,r.top+r.height/2); }
+function zoomReset(){ Z=1;TX=0;TY=0; applyZoom(); }
+document.getElementById('zin').onclick=function(){zoomBy(1.3);};
+document.getElementById('zout').onclick=function(){zoomBy(1/1.3);};
+zlvl.onclick=function(){ if(Z>1.01)zoomReset(); else zoomBy(2); };
+// mouse wheel / trackpad pinch (ctrl+wheel) / plain wheel pans when zoomed
+zv.addEventListener('wheel',function(e){
+  if(e.ctrlKey||e.metaKey){ e.preventDefault(); zoomAt(Z*Math.exp(-e.deltaY*0.01),e.clientX,e.clientY); }
+  else if(Z>1.01){ e.preventDefault(); TX-=e.deltaX; TY-=e.deltaY; applyZoom(); }
+},{passive:false});
+// double click / double tap
+zv.addEventListener('dblclick',function(e){ e.preventDefault(); if(Z>1.01)zoomReset(); else zoomAt(2.2,e.clientX,e.clientY); });
+// mouse drag to pan
+var md=null;
+zv.addEventListener('mousedown',function(e){ if(Z>1.01&&e.button===0){ md={x:e.clientX,y:e.clientY,tx:TX,ty:TY}; moved=false; zv.classList.add('dragging'); e.preventDefault(); } });
+window.addEventListener('mousemove',function(e){ if(!md)return; var dx=e.clientX-md.x, dy=e.clientY-md.y; if(Math.abs(dx)+Math.abs(dy)>4)moved=true; TX=md.tx+dx; TY=md.ty+dy; applyZoom(); });
+window.addEventListener('mouseup',function(){ if(md){ md=null; zv.classList.remove('dragging'); setTimeout(function(){moved=false;},50); } });
+// touch: pinch to zoom, one-finger pan when zoomed, double-tap
+var tp=null, lastTap=0, lastTapX=0, lastTapY=0;
+function dist(a,b){ return Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY); }
+zv.addEventListener('touchstart',function(e){
+  if(e.touches.length===2){ gest=true; tp={mode:'pinch',d:dist(e.touches[0],e.touches[1]),z:Z}; }
+  else if(e.touches.length===1){
+    var t=e.touches[0], now=Date.now();
+    if(now-lastTap<320&&Math.abs(t.clientX-lastTapX)<30&&Math.abs(t.clientY-lastTapY)<30){ gest=true; if(Z>1.01)zoomReset(); else zoomAt(2.2,t.clientX,t.clientY); lastTap=0; tp=null; e.preventDefault(); return; }
+    lastTap=now; lastTapX=t.clientX; lastTapY=t.clientY;
+    if(Z>1.01){ tp={mode:'pan',x:t.clientX,y:t.clientY,tx:TX,ty:TY}; gest=true; }
+  }
+},{passive:false});
+zv.addEventListener('touchmove',function(e){
+  if(!tp)return;
+  if(tp.mode==='pinch'&&e.touches.length>=2){
+    e.preventDefault(); var a=e.touches[0],b=e.touches[1];
+    zoomAt(tp.z*dist(a,b)/tp.d,(a.clientX+b.clientX)/2,(a.clientY+b.clientY)/2);
+  } else if(tp.mode==='pan'&&e.touches.length===1){
+    e.preventDefault(); var t=e.touches[0]; TX=tp.tx+(t.clientX-tp.x); TY=tp.ty+(t.clientY-tp.y); applyZoom();
+  }
+},{passive:false});
+function tEnd(e){
+  if(e.touches.length===0){ tp=null; setTimeout(function(){gest=false;},60); }
+  else if(e.touches.length===1&&tp&&tp.mode==='pinch'){ var t=e.touches[0]; tp={mode:'pan',x:t.clientX,y:t.clientY,tx:TX,ty:TY}; }
+}
+zv.addEventListener('touchend',tEnd,{passive:true}); zv.addEventListener('touchcancel',tEnd,{passive:true});
 // music
 var playing=false, fadeT=null;
 function setMusicLabel(){ musicB.innerHTML=playing?'&#9835; On':'&#9835; Off'; }
